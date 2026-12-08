@@ -16,7 +16,13 @@
 // Domain types
 // ---------------------------------------------------------------------------
 
-export type TenureUnit = 'years' | 'months';
+export type TenureUnit = "years" | "months";
+
+export interface ComputeEmiInput {
+  principal: number;
+  annualRate: number;
+  tenureMonths: number;
+}
 
 export interface EmiInput {
   /** Principal loan amount in rupees. */
@@ -50,17 +56,17 @@ export interface EmiResult {
 }
 
 export type ValidationIssue =
-  | 'PRINCIPAL_REQUIRED'
-  | 'PRINCIPAL_POSITIVE'
-  | 'PRINCIPAL_MAX'
-  | 'RATE_REQUIRED'
-  | 'RATE_NEGATIVE'
-  | 'RATE_MAX'
-  | 'TENURE_REQUIRED'
-  | 'TENURE_POSITIVE'
-  | 'TENURE_MAX'
-  | 'TENURE_FRACTIONAL_MONTHS'
-  | 'NOT_FINITE';
+  | "PRINCIPAL_REQUIRED"
+  | "PRINCIPAL_POSITIVE"
+  | "PRINCIPAL_MAX"
+  | "RATE_REQUIRED"
+  | "RATE_NEGATIVE"
+  | "RATE_MAX"
+  | "TENURE_REQUIRED"
+  | "TENURE_POSITIVE"
+  | "TENURE_MAX"
+  | "TENURE_FRACTIONAL_MONTHS"
+  | "NOT_FINITE";
 
 export interface ValidationResult {
   valid: boolean;
@@ -79,9 +85,9 @@ export interface ValidationResult {
 
 export const CONSTRAINTS = {
   principal: { min: 1, max: 100_00_00_000 }, // ₹1 to ₹100 Cr (Indian digit grouping)
-  annualRate: { min: 0, max: 100 },          // 0 % to 100 %
-  tenureYears: { min: 1, max: 30 },          // 1 to 30 years
-  tenureMonths: { min: 1, max: 360 },        // 1 to 360 months
+  annualRate: { min: 0, max: 100 }, // 0 % to 100 %
+  tenureYears: { min: 1, max: 30 }, // 1 to 30 years
+  tenureMonths: { min: 1, max: 360 }, // 1 to 360 months
 } as const;
 
 /** Maximum number of decimal places accepted for money / rate inputs. */
@@ -122,11 +128,9 @@ export function roundHalfUp(value: number, decimals: number): number {
  */
 export function countDecimalPlaces(raw: string): number {
   const trimmed = raw.trim();
-  // Reject scientific notation, hex, Infinity, NaN spelled out, etc.
-  if (!/^[+-]?\d*(\.\d+)?$/.test(trimmed)) return -1;
-  const dotIndex = trimmed.indexOf('.');
-  if (dotIndex === -1) return 0;
-  return trimmed.length - dotIndex - 1;
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(trimmed)) return -1;
+  const dotIndex = trimmed.indexOf(".");
+  return dotIndex === -1 ? 0 : trimmed.length - dotIndex - 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -152,6 +156,36 @@ export function validateEmiInput(input: {
   const rateRaw = String(input.annualRate).trim();
   const tenureRaw = String(input.tenure).trim();
 
+  // 1. Principal
+  if (typeof input.principal === "string" && input.principal.trim() === "") {
+    issues.push("PRINCIPAL_REQUIRED");
+  } else if (
+    typeof input.principal === "string" &&
+    countDecimalPlaces(input.principal) === -1
+  ) {
+    issues.push("NOT_FINITE");
+  }
+
+  // 2. Annual Rate
+  if (typeof input.annualRate === "string" && input.annualRate.trim() === "") {
+    issues.push("RATE_REQUIRED");
+  } else if (
+    typeof input.annualRate === "string" &&
+    countDecimalPlaces(input.annualRate) === -1
+  ) {
+    issues.push("NOT_FINITE");
+  }
+
+  // 3. Tenure
+  if (typeof input.tenure === "string" && input.tenure.trim() === "") {
+    issues.push("TENURE_REQUIRED");
+  } else if (
+    typeof input.tenure === "string" &&
+    countDecimalPlaces(input.tenure) === -1
+  ) {
+    issues.push("NOT_FINITE");
+  }
+
   // --- Reject non-plain-decimal representations up front ---------------
   // This blocks "1e5", "0x1F", "Infinity", "NaN" spellings, etc.
   if (
@@ -159,7 +193,7 @@ export function validateEmiInput(input: {
     countDecimalPlaces(rateRaw) === -1 ||
     countDecimalPlaces(tenureRaw) === -1
   ) {
-    issues.push('NOT_FINITE');
+    issues.push("NOT_FINITE");
     return { valid: false, issues };
   }
 
@@ -172,46 +206,43 @@ export function validateEmiInput(input: {
     !Number.isFinite(annualRate) ||
     !Number.isFinite(tenure)
   ) {
-    issues.push('NOT_FINITE');
+    issues.push("NOT_FINITE");
     return { valid: false, issues };
   }
 
   // --- Principal --------------------------------------------------------
-  if (principalRaw === '' ) {
-    issues.push('PRINCIPAL_REQUIRED');
+  if (principalRaw === "") {
+    issues.push("PRINCIPAL_REQUIRED");
   } else if (principal <= 0) {
-    issues.push('PRINCIPAL_POSITIVE');
+    issues.push("PRINCIPAL_POSITIVE");
   } else if (principal > CONSTRAINTS.principal.max) {
-    issues.push('PRINCIPAL_MAX');
+    issues.push("PRINCIPAL_MAX");
   } else if (countDecimalPlaces(principalRaw) > MAX_DECIMAL_PLACES) {
-    issues.push('NOT_FINITE'); // too many decimals → treat as invalid input
+    issues.push("NOT_FINITE"); // too many decimals → treat as invalid input
   }
 
   // --- Annual rate ------------------------------------------------------
-  if (rateRaw === '') {
-    issues.push('RATE_REQUIRED');
+  if (rateRaw === "") {
+    issues.push("RATE_REQUIRED");
   } else if (annualRate < 0) {
-    issues.push('RATE_NEGATIVE');
+    issues.push("RATE_NEGATIVE");
   } else if (annualRate > CONSTRAINTS.annualRate.max) {
-    issues.push('RATE_MAX');
+    issues.push("RATE_MAX");
   } else if (countDecimalPlaces(rateRaw) > MAX_DECIMAL_PLACES) {
-    issues.push('NOT_FINITE');
+    issues.push("NOT_FINITE");
   }
 
   // --- Tenure -----------------------------------------------------------
-  const tenureMonths =
-    input.tenureUnit === 'years'
-      ? tenure * 12
-      : tenure;
+  const tenureMonths = input.tenureUnit === "years" ? tenure * 12 : tenure;
 
-  if (tenureRaw === '') {
-    issues.push('TENURE_REQUIRED');
+  if (tenureRaw === "") {
+    issues.push("TENURE_REQUIRED");
   } else if (tenure <= 0) {
-    issues.push('TENURE_POSITIVE');
+    issues.push("TENURE_POSITIVE");
   } else if (tenureMonths > CONSTRAINTS.tenureMonths.max) {
-    issues.push('TENURE_MAX');
+    issues.push("TENURE_MAX");
   } else if (!Number.isInteger(tenureMonths)) {
-    issues.push('TENURE_FRACTIONAL_MONTHS');
+    issues.push("TENURE_FRACTIONAL_MONTHS");
   }
 
   if (issues.length > 0) {
@@ -241,7 +272,7 @@ export function validateEmiInput(input: {
  * For a 0 % rate the formula degenerates (0/0), so we fall back to the
  * trivially correct EMI = P / n. This is the only branch in the function.
  */
-export function computeEmi(input: EmiInput): EmiResult {
+export function computeEmi(input: ComputeEmiInput): EmiResult {
   const { principal, annualRate, tenureMonths } = input;
 
   const monthlyRate = annualRate / 12 / 100;
@@ -310,7 +341,10 @@ export function computeEmi(input: EmiInput): EmiResult {
   // Totals derived from the schedule itself (not from EMI × n) so they
   // always reconcile with the table to the paisa.
   const totalPayment = roundHalfUp(
-    schedule.reduce((acc, row) => acc + row.principalComponent + row.interestComponent, 0),
+    schedule.reduce(
+      (acc, row) => acc + row.principalComponent + row.interestComponent,
+      0,
+    ),
     2,
   );
   const totalInterest = roundHalfUp(
@@ -330,7 +364,9 @@ export function computeEmi(input: EmiInput): EmiResult {
 /**
  * Convenience wrapper: validate → compute. Returns null when invalid.
  */
-export function calculateEmi(input: Parameters<typeof validateEmiInput>[0]): EmiResult | null {
+export function calculateEmi(
+  input: Parameters<typeof validateEmiInput>[0],
+): EmiResult | null {
   const validation = validateEmiInput(input);
   if (!validation.valid || !validation.value) return null;
   return computeEmi({
@@ -344,9 +380,9 @@ export function calculateEmi(input: Parameters<typeof validateEmiInput>[0]): Emi
 // Formatting helpers (pure)
 // ---------------------------------------------------------------------------
 
-const inrFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
+const inrFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
@@ -358,5 +394,7 @@ export function formatINR(amount: number): string {
 
 /** Format a plain number with Indian digit grouping (no currency symbol). */
 export function formatIndianNumber(value: number): string {
-  return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(
+    value,
+  );
 }

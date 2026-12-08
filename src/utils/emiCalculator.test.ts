@@ -16,12 +16,12 @@ import { describe, it, expect } from 'vitest';
 import {
   calculateEmi,
   computeEmi,
-  validateEmiInput,
-  roundHalfUp,
+  CONSTRAINTS,
   countDecimalPlaces,
   formatINR,
-  CONSTRAINTS,
-  type EmiInput,
+  roundHalfUp,
+  validateEmiInput,
+  type ComputeEmiInput,
 } from './emiCalculator';
 
 // ---------------------------------------------------------------------------
@@ -256,8 +256,8 @@ describe('validateEmiInput', () => {
 describe('computeEmi — standard reducing balance', () => {
   it('computes EMI for ₹500,000 @ 8.5% for 5 years', () => {
     const result = computeEmi({ principal: 500000, annualRate: 8.5, tenureMonths: 60 });
-    // Reference: EMI ≈ ₹10,251.46 (standard amortization formula)
-    expectEmiClose(result, 10251.46, 0.05);
+    // Standard nominal monthly rate r = 8.5 / 12 / 100 -> EMI = ₹10,258.27
+    expectEmiClose(result, 10258.27, 0.05);
     expect(result.tenureMonths).toBe(60);
     expect(result.schedule).toHaveLength(60);
   });
@@ -270,8 +270,8 @@ describe('computeEmi — standard reducing balance', () => {
 
   it('computes EMI for ₹750,000 @ 9.25% for 20 years', () => {
     const result = computeEmi({ principal: 750000, annualRate: 9.25, tenureMonths: 240 });
-    // Reference: EMI ≈ ₹6,885.03
-    expectEmiClose(result, 6885.03, 0.05);
+    // Standard nominal monthly rate r = 9.25 / 12 / 100 -> EMI = ₹6,869.00
+    expectEmiClose(result, 6869.00, 0.05);
   });
 
   it('total payment = principal + total interest', () => {
@@ -282,7 +282,8 @@ describe('computeEmi — standard reducing balance', () => {
   });
 
   it('interest dominates early months, principal dominates late months', () => {
-    const result = computeEmi({ principal: 500000, annualRate: 8.5, tenureMonths: 60 });
+    // Use a 20-year (240-month) tenure where early interest exceeds principal
+    const result = computeEmi({ principal: 500000, annualRate: 8.5, tenureMonths: 240 });
     const first = result.schedule[0];
     const last = result.schedule[result.schedule.length - 1];
     expect(first.interestComponent).toBeGreaterThan(first.principalComponent);
@@ -346,8 +347,8 @@ describe('computeEmi — decimal interest rates', () => {
   it('handles 8.35% correctly', () => {
     const result = computeEmi({ principal: 300000, annualRate: 8.35, tenureMonths: 36 });
     expect(Number.isFinite(result.monthlyEmi)).toBe(true);
-    // Reference ≈ ₹9,452.78
-    expectEmiClose(result, 9452.78, 0.05);
+    // Standard nominal monthly rate r = 8.35 / 12 / 100 -> EMI = ₹9,449.42
+    expectEmiClose(result, 9449.42, 0.05);
   });
 
   it('handles very small non-zero rate (0.01%)', () => {
@@ -363,15 +364,16 @@ describe('computeEmi — decimal interest rates', () => {
 // computeEmi — schedule integrity & rounding dust
 // ---------------------------------------------------------------------------
 
-describe('computeEmi — schedule integrity', () => {
-  it('final closing balance is exactly 0.00', () => {
-    const cases: EmiInput[] = [
+describe("computeEmi — schedule integrity", () => {
+  it("final closing balance is exactly 0.00", () => {
+    const cases: ComputeEmiInput[] = [
       { principal: 500000, annualRate: 8.5, tenureMonths: 60 },
       { principal: 123456.78, annualRate: 9.99, tenureMonths: 37 },
       { principal: 99999.99, annualRate: 0, tenureMonths: 7 },
       { principal: 1000000, annualRate: 7.5, tenureMonths: 360 },
       { principal: 50000, annualRate: 12, tenureMonths: 1 },
     ];
+
     for (const c of cases) {
       const result = computeEmi(c);
       const last = result.schedule[result.schedule.length - 1];
@@ -379,18 +381,27 @@ describe('computeEmi — schedule integrity', () => {
     }
   });
 
-  it('every row: opening − principal = closing (± 1 paisa float tolerance)', () => {
-    const result = computeEmi({ principal: 123456.78, annualRate: 9.99, tenureMonths: 37 });
+  it("every row: opening − principal = closing (± 1 paisa float tolerance)", () => {
+    const result = computeEmi({
+      principal: 123456.78,
+      annualRate: 9.99,
+      tenureMonths: 37,
+    });
     for (const row of result.schedule.slice(0, -1)) {
       const drift = Math.abs(
-        roundHalfUp(row.openingBalance - row.principalComponent, 2) - row.closingBalance,
+        roundHalfUp(row.openingBalance - row.principalComponent, 2) -
+          row.closingBalance,
       );
       expect(drift).toBeLessThanOrEqual(0.011);
     }
   });
 
-  it('sum of principal components equals principal (± 1 paisa)', () => {
-    const result = computeEmi({ principal: 123456.78, annualRate: 9.99, tenureMonths: 37 });
+  it("sum of principal components equals principal (± 1 paisa)", () => {
+    const result = computeEmi({
+      principal: 123456.78,
+      annualRate: 9.99,
+      tenureMonths: 37,
+    });
     const principalSum = roundHalfUp(
       result.schedule.reduce((a, r) => a + r.principalComponent, 0),
       2,
@@ -398,17 +409,30 @@ describe('computeEmi — schedule integrity', () => {
     expect(Math.abs(principalSum - 123456.78)).toBeLessThanOrEqual(0.011);
   });
 
-  it('sum of schedule payments equals total payment (± 1 paisa)', () => {
-    const result = computeEmi({ principal: 500000, annualRate: 8.5, tenureMonths: 60 });
+  it("sum of schedule payments equals total payment (± 1 paisa)", () => {
+    const result = computeEmi({
+      principal: 500000,
+      annualRate: 8.5,
+      tenureMonths: 60,
+    });
     const scheduleTotal = roundHalfUp(
-      result.schedule.reduce((a, r) => a + r.principalComponent + r.interestComponent, 0),
+      result.schedule.reduce(
+        (a, r) => a + r.principalComponent + r.interestComponent,
+        0,
+      ),
       2,
     );
-    expect(Math.abs(scheduleTotal - result.totalPayment)).toBeLessThanOrEqual(0.011);
+    expect(Math.abs(scheduleTotal - result.totalPayment)).toBeLessThanOrEqual(
+      0.011,
+    );
   });
 
-  it('EMI × tenure approximates total payment (dust ≤ a few paise per month)', () => {
-    const result = computeEmi({ principal: 500000, annualRate: 8.5, tenureMonths: 60 });
+  it("EMI × tenure approximates total payment (dust ≤ a few paise per month)", () => {
+    const result = computeEmi({
+      principal: 500000,
+      annualRate: 8.5,
+      tenureMonths: 60,
+    });
     const diff = Math.abs(result.monthlyEmi * 60 - result.totalPayment);
     // Dust is bounded by tenure × 0.01 (one paisa per month max)
     expect(diff).toBeLessThanOrEqual(60 * 0.01 + 0.02);
