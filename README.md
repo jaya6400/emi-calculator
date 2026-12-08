@@ -10,6 +10,8 @@ clean architecture, and comprehensive unit testing.
 |---|---|
 | Live Website | [CLICK HERE](https://emi-calculator-creditsm-jd.vercel.app/)|
 
+> <img width="950" height="473" alt="Capture" src="https://github.com/user-attachments/assets/83c58a21-7c37-4122-bdbc-83e19c711365" />
+
 ## Quick Start
 
 ```bash
@@ -83,6 +85,14 @@ It can be unit-tested in isolation, reused in a Node.js API, or swapped into any
 40+ Vitest tests in `src/utils/emiCalculator.test.ts` cover reference EMI values,
 0% interest, boundary tenures, decimal rates, float-precision traps, schedule-integrity
 invariants, and the full invalid-input matrix.
+
+> <img width="652" height="409" alt="test" src="https://github.com/user-attachments/assets/b5f9fd37-15e5-485f-850e-b1072398a85f" />
+
+## Screenshots
+
+> <img width="942" height="470" alt="Capture1" src="https://github.com/user-attachments/assets/65c6ddae-e4cc-413f-86ba-58810aa3cba6" />
+
+> <img width="564" height="383" alt="mobe" src="https://github.com/user-attachments/assets/99d78b80-553f-447b-a0e6-5e436a2a9284" />
 
 ## Tech Stack
 
