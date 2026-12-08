@@ -1,0 +1,406 @@
+/* EmiCalculator.css — hand-rolled, no UI framework. Mobile-first. */
+
+:root {
+  --color-bg: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-primary: #1a56db;
+  --color-primary-dark: #1e429f;
+  --color-text: #111827;
+  --color-text-muted: #6b7280;
+  --color-danger: #dc2626;
+  --color-danger-bg: #fef2f2;
+  --color-border: #d1d5db;
+  --color-principal: #1a56db;
+  --color-interest: #f59e0b;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+/* ---------- Card layout ---------- */
+
+.emi-calculator {
+  width: 100%;
+  max-width: 980px;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.emi-calculator__header {
+  padding: 1.75rem 2rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.emi-calculator__header h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.emi-calculator__subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.emi-calculator__body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+@media (min-width: 860px) {
+  .emi-calculator__body {
+    grid-template-columns: 380px 1fr;
+  }
+}
+
+/* ---------- Inputs ---------- */
+
+.emi-calculator__inputs {
+  padding: 1.75rem 2rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+@media (min-width: 860px) {
+  .emi-calculator__inputs {
+    border-bottom: none;
+    border-right: 1px solid #e5e7eb;
+  }
+}
+
+.field {
+  margin-bottom: 1.35rem;
+}
+
+.field label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  color: var(--color-text);
+}
+
+.field input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font-size: 1rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background: #fff;
+}
+
+.field input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.15);
+}
+
+.field--invalid input {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.field--invalid input:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+
+.field__tenure-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.field__tenure-row input {
+  flex: 1;
+}
+
+/* ---------- Unit toggle ---------- */
+
+.unit-toggle {
+  display: inline-flex;
+  border: 1.5px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.unit-toggle__btn {
+  padding: 0.55rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: none;
+  background: #f3f4f6;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.unit-toggle__btn--active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.unit-toggle__btn:not(.unit-toggle__btn--active):hover {
+  background: #e5e7eb;
+}
+
+/* ---------- Errors ---------- */
+
+.field-error {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  color: var(--color-danger);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+/* ---------- Results ---------- */
+
+.emi-calculator__results {
+  padding: 1.75rem 2rem;
+}
+
+.results-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.result-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 1.1rem 1.25rem;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  border-radius: var(--radius);
+  color: #fff;
+  margin-bottom: 1.25rem;
+}
+
+.result-hero__label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+
+.result-hero__value {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+}
+
+@media (min-width: 520px) {
+  .result-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.result-grid__item {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.7rem 0.85rem;
+}
+
+.result-grid__item dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.result-grid__item dd {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Ratio bar ---------- */
+
+.ratio-section {
+  margin-bottom: 1.25rem;
+}
+
+.ratio-section__legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.legend::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend--principal::before {
+  background: var(--color-principal);
+}
+
+.legend--interest::before {
+  background: var(--color-interest);
+}
+
+.ratio-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #e5e7eb;
+}
+
+.ratio-bar__segment--principal {
+  background: var(--color-principal);
+}
+
+.ratio-bar__segment--interest {
+  background: var(--color-interest);
+}
+
+/* ---------- Schedule ---------- */
+
+.schedule-toggle {
+  display: block;
+  width: 100%;
+  padding: 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: none;
+  border: 1.5px solid var(--color-primary);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.schedule-toggle:hover {
+  background: rgba(26, 86, 219, 0.06);
+}
+
+.schedule-wrapper {
+  margin-top: 1rem;
+  max-height: 380px;
+  overflow-y: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #c7cdd6 transparent;
+}
+
+.schedule-wrapper::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.schedule-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.schedule-wrapper::-webkit-scrollbar-thumb {
+  background: #c7cdd6;
+  border-radius: 4px;
+}
+
+.schedule-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+.schedule-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-table th,
+.schedule-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: right;
+  border-bottom: 1px solid #f3f4f6;
+  white-space: nowrap;
+}
+
+.schedule-table th:last-child,
+.schedule-table td:last-child {
+  padding-right: 1.25rem;
+}
+
+.schedule-table th:first-child,
+.schedule-table td:first-child {
+  text-align: left;
+}
+
+.schedule-table thead th {
+  position: sticky;
+  top: 0;
+  background: #f9fafb;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  z-index: 1;
+}
+
+.schedule-table tbody tr:hover {
+  background: #f9fafb;
+}
+
+.schedule-table tfoot td {
+  font-weight: 700;
+  background: #f9fafb;
+  border-top: 2px solid #e5e7eb;
+}

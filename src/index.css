@@ -1,0 +1,4 @@
+/* Global resets live here; component styles in EmiCalculator.css */
+html {
+  font-size: 16px;
+}
