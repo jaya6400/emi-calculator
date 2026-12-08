@@ -8,7 +8,7 @@ clean architecture, and comprehensive unit testing.
 
 | | Link |
 |---|---|
-| Live Demo | _Add your Vercel deployment URL here_ |
+| Live Website | [CLICK HERE](https://emi-calculator-creditsm-jd.vercel.app/)|
 
 ## Quick Start
 
