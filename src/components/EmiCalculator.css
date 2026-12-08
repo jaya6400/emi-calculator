@@ -180,6 +180,7 @@ body {
 
 .emi-calculator__results {
   padding: 1.75rem 2rem;
+  min-width: 0; /* Prevents CSS Grid item from expanding past mobile viewport */
 }
 
 .results-placeholder {

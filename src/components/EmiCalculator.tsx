@@ -15,7 +15,6 @@ import { useMemo, useState } from 'react';
 import {
   calculateEmi,
   CONSTRAINTS,
-  countDecimalPlaces,
   formatINR,
   formatIndianNumber,
   type TenureUnit,
@@ -125,23 +124,19 @@ export default function EmiCalculator() {
   }, [tenure, tenureUnit]);
 
   // --- input change handlers ----------------------------------------------
-  // Block invalid keystrokes at the source: anything that isn't a digit,
-  // at most one dot, and at most 2 decimal places is rejected before it
-  // reaches state. This prevents "e", "-", "1.234" etc. from ever appearing.
+  // Block invalid keystrokes at the source: allow digits, at most one dot
+  // (including intermediate trailing dots like "8." while typing/backspacing),
+  // and up to maxDecimals decimal places.
   function makeChangeHandler(
     setter: React.Dispatch<React.SetStateAction<FieldState>>,
     maxDecimals = 2,
   ) {
+    const pattern = new RegExp(`^\\d*(\\.\\d{0,${maxDecimals}})?$`);
     return (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
-      if (raw === '') {
-        setter((s) => ({ ...s, value: '' }));
-        return;
+      if (pattern.test(raw)) {
+        setter((s) => ({ ...s, value: raw }));
       }
-      if (countDecimalPlaces(raw) === -1 || countDecimalPlaces(raw) > maxDecimals) {
-        return; // reject the keystroke entirely
-      }
-      setter((s) => ({ ...s, value: raw }));
     };
   }
 
